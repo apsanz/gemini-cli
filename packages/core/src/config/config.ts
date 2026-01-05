@@ -1668,8 +1668,26 @@ export class Config {
     registerCoreTool(LSTool, this);
     registerCoreTool(ReadFileTool, this);
 
-    // Always register GrepTool, never RipGrepTool, to avoid sandbox issues
-    registerCoreTool(GrepTool, this);
+    if (this.sandbox || process.env['SANDBOX']) { // Check both this.sandbox (outer CLI) and process.env['SANDBOX'] (inner CLI)
+      // If running in a sandbox, always use GrepTool (non-ripgrep)
+      registerCoreTool(GrepTool, this);
+    } else if (this.getUseRipgrep()) {
+      let useRipgrep = false;
+      let errorString: undefined | string = undefined;
+      try {
+        useRipgrep = await canUseRipgrep();
+      } catch (error: unknown) {
+        errorString = String(error);
+      }
+      if (useRipgrep) {
+        registerCoreTool(RipGrepTool, this);
+      } else {
+        logRipgrepFallback(this, new RipgrepFallbackEvent(errorString));
+        registerCoreTool(GrepTool, this);
+      }
+    } else {
+      registerCoreTool(GrepTool, this);
+    }
 
     registerCoreTool(GlobTool, this);
     registerCoreTool(ActivateSkillTool, this);
@@ -1677,11 +1695,6 @@ export class Config {
     registerCoreTool(WriteFileTool, this);
     registerCoreTool(WebFetchTool, this);
     registerCoreTool(ShellTool, this);
-    registerCoreTool(MemoryTool);
-    registerCoreTool(WebSearchTool, this);
-    if (this.getUseWriteTodos()) {
-      registerCoreTool(WriteTodosTool, this);
-    }
     registerCoreTool(MemoryTool);
     registerCoreTool(WebSearchTool, this);
     if (this.getUseWriteTodos()) {
