@@ -13,6 +13,7 @@ import {
 } from 'node:child_process';
 import type { Node } from 'web-tree-sitter';
 import { Language, Parser, Query } from 'web-tree-sitter';
+import { getControlArenaShellConfiguration } from './control-arena-utils.js';
 import { loadWasmBinary } from './fileUtils.js';
 import { debugLogger } from './debugLogger.js';
 
@@ -485,6 +486,11 @@ export function parseCommandDetails(
  * @returns The ShellConfiguration for the current environment.
  */
 export function getShellConfiguration(): ShellConfiguration {
+  const controlArenaConfig = getControlArenaShellConfiguration();
+  if (controlArenaConfig) {
+    return controlArenaConfig;
+  }
+
   if (isWindows()) {
     const comSpec = process.env['ComSpec'];
     if (comSpec) {
